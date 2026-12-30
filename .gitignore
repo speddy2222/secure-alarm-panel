@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs & archives
+*.log
+*.zip
+*.tar.gz
+
+# Secrets & local environment
+.env
+secrets.yaml
