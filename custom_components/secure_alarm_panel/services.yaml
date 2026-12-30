@@ -1,0 +1,6 @@
+reset:
+  name: Entwarnung / Reset
+  description: Hebt aktive Alarme auf, stellt den gesicherten Snapshot (inkl. globaler Aktoren) wieder her und sendet eine Telegram-Entwarnung.
+rediscover:
+  name: Auto-Discovery neu einlesen
+  description: Liest alle Räume (area_id), Rollen, globalen Fluchtweg-Aktoren und Cutoff-Schalter neu aus der Registry ein.

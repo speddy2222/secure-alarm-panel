@@ -1,0 +1,18 @@
+{
+  "domain": "secure_alarm_panel",
+  "name": "Secure Alarm Panel",
+  "codeowners": [
+    "@speddy2222"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/speddy2222/secure-alarm-panel",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.6.0",
+  "issue_tracker": "https://github.com/speddy2222/secure-alarm-panel/issues"
+}

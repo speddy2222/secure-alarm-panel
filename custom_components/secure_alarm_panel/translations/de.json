@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Secure Alarm Panel einrichten",
+        "description": "Universelles Gefahrenmelder-System mit Auto-Discovery pro Raum (area_id), globalen Fluchtweg-Aktoren, Gefahren-Profilen und Snapshot-Schutz.",
+        "data": {
+          "telegram_enabled": "Telegram-Benachrichtigungen aktivieren",
+          "telegram_target": "Telegram-Ziel (z. B. notify.telegram_alarm)",
+          "siren_enabled": "Externe Sirene global aktivieren",
+          "global_lock_enabled": "Fluchtweg-Schlösser global entriegeln",
+          "global_robot_enabled": "Roboter global zur Basis schicken",
+          "gas_global_cutoff": "Gas: Großverbraucher (Wallbox/Plugs) global abschalten (Opt-in)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Secure Alarm Panel ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Secure Alarm Panel Optionen",
+        "data": {
+          "telegram_enabled": "Telegram-Benachrichtigungen aktivieren",
+          "telegram_target": "Telegram-Ziel (z. B. notify.telegram_alarm)",
+          "siren_enabled": "Externe Sirene global aktivieren",
+          "global_lock_enabled": "Fluchtweg-Schlösser global entriegeln",
+          "global_robot_enabled": "Roboter global zur Basis schicken",
+          "gas_global_cutoff": "Gas: Großverbraucher (Wallbox/Plugs) global abschalten (Opt-in)"
+        }
+      }
+    }
+  }
+}
