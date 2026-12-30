@@ -47,6 +47,8 @@ Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein uni
 3. Wähle als Kategorie **Integration**.
 4. Installiere **Secure Alarm Panel** und starte Home Assistant neu.
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=speddy2222&repository=secure-alarm-panel&category=integration)
+
 ### Manuell
 
 1. Den Ordner `custom_components/secure_alarm_panel/` in dein Home-Assistant-Verzeichnis `/config/custom_components/` kopieren.
