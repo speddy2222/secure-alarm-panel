@@ -27,14 +27,12 @@ Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein uni
 
 ## Installation
 
-### Über HACS (Custom Repository)
-
-1. In Home Assistant **HACS** öffnen.
-2. Menü (`⋮`) → **Benutzerdefinierte Repositories**.
-3. Repository-URL eintragen: `https://github.com/speddy2222/secure-alarm-panel`
-4. Kategorie: **Integration** → **Hinzufügen**.
-5. **Secure Alarm Panel** installieren und Home Assistant neu starten.
-6. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach *Secure Alarm Panel* suchen und einrichten.
+### Über Home Assistant Marketplace / HACS (empfohlen)
+1. Öffne in Home Assistant den **Marketplace** *(in älteren Versionen: HACS)*.
+2. Füge dieses Repository als benutzerdefiniertes Repository (*Custom repository*) hinzu:
+   `https://github.com/speddy2222/secure-alarm-panel`
+3. Wähle als Kategorie **Integration**.
+4. Installiere **Secure Alarm Panel** und starte Home Assistant neu.
 
 ### Manuell
 
