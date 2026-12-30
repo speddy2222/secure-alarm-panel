@@ -25,6 +25,19 @@ Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein uni
 5. **Log** – Visuelle Ablauf-Kette des letzten Alarms und chronologisches Ereignisprotokoll.
 6. **Geräte-Übersicht** – Kompakte, schreibgeschützte Bestandsliste aller erkannten Geräte inkl. `entity_id`.
 
+## Screenshots
+
+### Räume & Rollen
+<img width="1652" height="913" alt="secure 1" src="https://github.com/user-attachments/assets/13c5a882-2457-4e7c-95ee-c3822c31a530" />
+
+### Ausschlüsse
+<img width="1646" height="909" alt="secure 2" src="https://github.com/user-attachments/assets/3b93894c-24d7-445e-86a1-7e32b2c15926" />
+
+### Gefahren-Profile
+<img width="1647" height="914" alt="secure 3" src="https://github.com/user-attachments/assets/baffe321-3443-42a1-bef9-c14181c7f0f1" />
+
+
+
 ## Installation
 
 ### Über Home Assistant Marketplace / HACS (empfohlen)
