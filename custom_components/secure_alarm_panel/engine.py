@@ -1,4 +1,4 @@
-"""Core alarm engine v0.4.3: split cover roles, per-room x hazard overrides, media_player restore."""
+﻿"""Core alarm engine v0.4.3: split cover roles, per-room x hazard overrides, media_player restore."""
 
 from __future__ import annotations
 
@@ -111,10 +111,11 @@ class SecureAlarmPanelEngine:
         self.tts_lock_check_entity: str | None = None
         self.tts_vacation_entity: str | None = None
         self.tts_person_entities: list[str] = []
-        self.tts_away_hazards: list[str] = ["moisture"]
+        self.tts_away_hazards: list[str] = []
         self.tts_away_rules: dict[str, dict[str, Any]] = {
             hz: {
-                "enabled": hz == "moisture",
+                "enabled": False,
+                "always_muted": False,
                 "vacation_entity": None,
                 "person_entities": [],
                 "lock_entity": None,
@@ -278,6 +279,7 @@ class SecureAlarmPanelEngine:
                     if hz in self.tts_away_rules and isinstance(rv, dict):
                         self.tts_away_rules[hz] = {
                             "enabled": bool(rv.get("enabled", False)),
+                            "always_muted": bool(rv.get("always_muted", False)),
                             "vacation_entity": rv.get("vacation_entity") or None,
                             "person_entities": [
                                 p for p in (rv.get("person_entities") or []) if isinstance(p, str) and p.startswith("person.")
@@ -290,6 +292,7 @@ class SecureAlarmPanelEngine:
                 for hz in self.tts_away_rules:
                     self.tts_away_rules[hz] = {
                         "enabled": hz in legacy_hz,
+                        "always_muted": False,
                         "vacation_entity": self.tts_vacation_entity,
                         "person_entities": list(self.tts_person_entities),
                         "lock_entity": self.tts_lock_check_entity,
@@ -902,6 +905,7 @@ class SecureAlarmPanelEngine:
         self,
         hazard: str,
         enabled: bool | None = None,
+        always_muted: bool | None = None,
         vacation_entity: str | None = "__unset__",
         person_entities: list[str] | None = None,
         lock_entity: str | None = "__unset__",
@@ -909,18 +913,38 @@ class SecureAlarmPanelEngine:
         if hazard not in self.tts_away_rules:
             return False
         rule = self.tts_away_rules[hazard]
-        if enabled is not None:
-            rule["enabled"] = bool(enabled)
+        if always_muted is not None:
+            rule["always_muted"] = bool(always_muted)
+        cond_changed = False
         if vacation_entity != "__unset__":
             rule["vacation_entity"] = vacation_entity or None
+            cond_changed = True
         if person_entities is not None:
             rule["person_entities"] = [
                 p for p in person_entities if isinstance(p, str) and p.startswith("person.")
             ]
+            cond_changed = True
         if lock_entity != "__unset__":
             rule["lock_entity"] = lock_entity or None
+            cond_changed = True
+        if enabled is not None:
+            rule["enabled"] = bool(enabled)
+        elif cond_changed:
+            rule["enabled"] = bool(
+                rule.get("vacation_entity")
+                or rule.get("person_entities")
+                or rule.get("lock_entity")
+            )
         # Keep legacy list synced for reference
-        self.tts_away_hazards = [hz for hz, r in self.tts_away_rules.items() if r.get("enabled")]
+        self.tts_away_hazards = [
+            hz
+            for hz, r in self.tts_away_rules.items()
+            if r.get("always_muted")
+            or r.get("enabled")
+            or r.get("vacation_entity")
+            or r.get("person_entities")
+            or r.get("lock_entity")
+        ]
         self._log_event(
             "tts_away_rule_update",
             f"TTS-Abwesenheitsregel '{HAZARD_LABELS.get(hazard, hazard)}' aktualisiert.",
@@ -990,7 +1014,21 @@ class SecureAlarmPanelEngine:
         sensor_name: str,
     ) -> None:
         rule = self.tts_away_rules.get(hazard, {})
-        if self.tts_only_when_home and rule.get("enabled"):
+        # Highest priority: permanently muted for this hazard
+        if rule.get("always_muted"):
+            self._log_event(
+                "tts_skipped_always_muted",
+                f"TTS übersprungen (dauerhaft stummgeschaltet [{hazard}]) bei {sensor_name} in {area_name}.",
+                {"hazard": hazard, "area_name": area_name},
+            )
+            return
+
+        has_away_condition = bool(
+            rule.get("vacation_entity")
+            or rule.get("person_entities")
+            or rule.get("lock_entity")
+        )
+        if self.tts_only_when_home and has_away_condition:
             reasons = []
             vac_ent = rule.get("vacation_entity")
             if vac_ent:

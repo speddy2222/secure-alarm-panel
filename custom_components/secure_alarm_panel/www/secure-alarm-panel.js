@@ -434,33 +434,105 @@ class SecureAlarmPanel extends HTMLElement {
     const mediaList = d.media_players || [];
     const disabledCount = mediaList.filter((m) => !m.enabled).length;
 
-    // Block C: Abwesenheits-Stummschaltung für Sprachassistent (5 gleich breite Spalten je Gefahrenart)
+    // Block C: 2-Bereiche-Konzept für TTS-Stummschaltung (dauerhaft & bei Abwesenheit)
     const ttsOnlyHome = Boolean(d.settings.tts_only_when_home);
     const rules = d.settings.tts_away_rules || {};
     const lockList = d.lock_entities || [];
     const vacationList = d.vacation_entities || [];
     const personList = d.person_entities || [];
 
+    const totalRuleCount = hazards.length;
+    let alwaysMutedCount = 0;
+    let awayActiveCount = 0;
+    for (const hz of hazards) {
+      const r = rules[hz] || {};
+      const isAlways = Boolean(r.always_muted);
+      const hasCond = Boolean(
+        r.vacation_entity || (r.person_entities || []).length > 0 || r.lock_entity
+      );
+      if (isAlways) {
+        alwaysMutedCount++;
+      } else if (hasCond) {
+        awayActiveCount++;
+      }
+    }
+    const hasActiveSilenceRule = alwaysMutedCount > 0 || awayActiveCount > 0;
+    const isAwayExpanded = ttsOnlyHome || hasActiveSilenceRule;
+    const awayHasMuted = hasActiveSilenceRule;
+    let awayStatusText = "Funktion aus";
+    if (alwaysMutedCount > 0 && awayActiveCount > 0) {
+      awayStatusText = `${alwaysMutedCount} immer stumm · ${awayActiveCount} bei Abwesenheit`;
+    } else if (alwaysMutedCount > 0) {
+      awayStatusText = `${alwaysMutedCount} von ${totalRuleCount} immer stumm`;
+    } else if (awayActiveCount > 0) {
+      awayStatusText = `${awayActiveCount} von ${totalRuleCount} bei Abwesenheit stumm`;
+    } else if (ttsOnlyHome) {
+      awayStatusText = "Aktiv (keine stumm)";
+    }
+
+    const alwaysMuteCardsHtml = hazards
+      .map((hz) => {
+        const rule = rules[hz] || {};
+        const isAlways = Boolean(rule.always_muted);
+        const cardCls = isAlways ? "always-card always-muted" : "always-card always-on";
+        const badgeText = isAlways ? "Immer stumm" : "Ansage aktiv";
+        const subText = isAlways
+          ? "Keine Sprachansage, nur Push/E-Mail"
+          : "Lautsprecher aktiv bei Alarm";
+        return `
+          <label class="${cardCls}">
+            <div class="always-top">
+              <input type="checkbox" data-rule-hz="${hz}" data-rule-always-muted="1" ${isAlways ? "checked" : ""}/>
+              <strong>${labels[hz]}</strong>
+            </div>
+            <span class="always-badge">${badgeText}</span>
+            <span class="always-sub">${subText}</span>
+          </label>`;
+      })
+      .join("");
+
     const hazardColsHtml = hazards
       .map((hz) => {
-        const rule = rules[hz] || { enabled: false, vacation_entity: null, person_entities: [], lock_entity: null };
-        const isMutedAway = Boolean(rule.enabled);
+        const rule = rules[hz] || {
+          enabled: false,
+          always_muted: false,
+          vacation_entity: null,
+          person_entities: [],
+          lock_entity: null,
+        };
+        const isAlways = Boolean(rule.always_muted);
         const vacEnt = rule.vacation_entity || "";
         const lockEnt = rule.lock_entity || "";
         const personSel = new Set(rule.person_entities || []);
+        const condNames = [];
+        if (vacEnt) condNames.push("Urlaubsmodus");
+        if (personSel.size > 0) condNames.push(`Ortung (${personSel.size})`);
+        if (lockEnt) condNames.push("Schloss");
+        const hasCond = condNames.length > 0;
+        const disAttr = isAlways ? "disabled" : "";
+        let colCls = "away5-col rule-active";
+        let badgeHtml = `<span class="away5-badge away5-badge-warn">Keine Bedingung gewählt (immer Ansage)</span>`;
+        let headNoteHtml = "";
+        if (isAlways) {
+          colCls = "away5-col rule-disabled";
+          badgeHtml = `<span class="away5-badge away5-badge-disabled">Inaktiv (dauerhaft stumm)</span>`;
+          headNoteHtml = `<div class="away5-cond-note">Oben dauerhaft stummgeschaltet.</div>`;
+        } else if (hasCond) {
+          colCls = "away5-col rule-muted";
+          badgeHtml = `<span class="away5-badge away5-badge-muted">Bei Abwesenheit stumm</span>`;
+          headNoteHtml = `<div class="away5-cond-note away5-cond-active">ODER: ${this._escHtml(condNames.join(" · "))}</div>`;
+        }
         return `
-          <div class="away5-col ${isMutedAway ? "rule-muted" : "rule-active"}">
-            <label class="away5-head">
-              <input type="checkbox" data-rule-hz="${hz}" data-rule-enabled="1" ${isMutedAway ? "checked" : ""}/>
-              <span>
-                <strong>${labels[hz]}</strong><br/>
-                <span class="away5-sub">${isMutedAway ? "Bei Abwesenheit: stumm" : "Bei Abwesenheit: Ansage aktiv"}</span>
-              </span>
-            </label>
+          <div class="${colCls}">
+            <div class="away5-head away5-head-static">
+              <strong>${labels[hz]}</strong>
+              ${badgeHtml}
+              ${headNoteHtml}
+            </div>
 
             <div class="away5-sec">
               <div class="away5-lbl">Urlaubsmodus <span class="badge-rec">empfohlen</span></div>
-              <select class="away5-sel" data-rule-hz="${hz}" data-rule-vac="1">
+              <select class="away5-sel" data-rule-hz="${hz}" data-rule-vac="1" ${disAttr}>
                 <option value="" ${!vacEnt ? "selected" : ""}>— Keiner —</option>
                 ${vacationList
                   .map(
@@ -479,7 +551,7 @@ class SecureAlarmPanel extends HTMLElement {
                     ? personList
                         .map(
                           (p) =>
-                            `<label class="away5-pchk"><input type="checkbox" data-rule-hz="${hz}" data-rule-person="${this._escHtml(p.entity_id)}" ${personSel.has(p.entity_id) ? "checked" : ""}/> <span>${this._escHtml(p.name)} (${p.state})</span></label>`
+                            `<label class="away5-pchk"><input type="checkbox" data-rule-hz="${hz}" data-rule-person="${this._escHtml(p.entity_id)}" ${personSel.has(p.entity_id) ? "checked" : ""} ${disAttr}/> <span>${this._escHtml(p.name)} (${p.state})</span></label>`
                         )
                         .join("")
                     : `<span class="muted">Keine person.*</span>`
@@ -490,7 +562,7 @@ class SecureAlarmPanel extends HTMLElement {
 
             <div class="away5-sec">
               <div class="away5-lbl">Schloss (<code>lock.*</code>)</div>
-              <select class="away5-sel" data-rule-hz="${hz}" data-rule-lock="1">
+              <select class="away5-sel" data-rule-hz="${hz}" data-rule-lock="1" ${disAttr}>
                 <option value="" ${!lockEnt ? "selected" : ""}>— Kein Schloss —</option>
                 ${lockList
                   .map(
@@ -505,14 +577,23 @@ class SecureAlarmPanel extends HTMLElement {
       })
       .join("");
 
-    const blockCDetails = ttsOnlyHome
+    const collapseLockNote = hasActiveSilenceRule
+      ? `<div class="crit-note" style="margin-top:0;margin-bottom:10px">Zuklappen gesperrt, solange mindestens eine Gefahr dauerhaft oder bei Abwesenheit stummgeschaltet ist.</div>`
+      : "";
+
+    const blockCDetails = isAwayExpanded
       ? `
         <div class="away-details">
-          <div class="crit-note" style="margin-top:0;margin-bottom:8px">Die Haken in den 5 Spalten schalten den Sprachassistenten nur bei erkannter Abwesenheit stumm.</div>
+          ${collapseLockNote}
+          <div class="tts-sec-title">1. Sprachansage dauerhaft deaktivieren (z. B. nur Push / E-Mail)</div>
+          <div class="away5-wrap" style="margin-bottom:12px">
+            <div class="always5-grid">${alwaysMuteCardsHtml}</div>
+          </div>
+          <div class="tts-sec-title">2. Bei Abwesenheit stummschalten (mind. 1 Bedingung wählen, ODER-Logik)</div>
           <div class="away5-wrap">
             <div class="away5-grid">${hazardColsHtml}</div>
           </div>
-          <div class="crit-footer">Aktiviert — Sprachassistenten bleiben stumm, wenn niemand zu Hause ist. Push-Benachrichtigungen werden weiterhin gesendet.</div>
+          <div class="crit-footer">Push-Benachrichtigungen und E-Mail werden unabhängig von der Sprachansage weiterhin gesendet.</div>
         </div>`
       : `<div class="crit-note" style="margin-top:6px">Deaktiviert — Sprachassistenten alarmieren immer, auch wenn niemand zu Hause ist. Push-Benachrichtigungen bleiben davon unberührt.</div>`;
 
@@ -569,12 +650,12 @@ class SecureAlarmPanel extends HTMLElement {
         }
 
         <div class="block-divider">
-          <div class="card-head" style="margin-bottom:${ttsOnlyHome ? "10px" : "4px"}">
-            <label class="away-master-toggle">
-              <input type="checkbox" id="chk-tts-only-home" ${ttsOnlyHome ? "checked" : ""}/>
+          <div class="card-head away-head ${awayHasMuted ? "away-head-muted" : ""}" style="margin-bottom:${isAwayExpanded ? "10px" : "4px"}">
+            <label class="away-master-toggle" title="${hasActiveSilenceRule ? "Zuklappen gesperrt, solange eine Stummschaltungs-Regel aktiv ist" : "Stummschaltungs-Bereiche ein-/ausklappen"}">
+              <input type="checkbox" id="chk-tts-only-home" data-lock-open="${hasActiveSilenceRule ? "1" : "0"}" ${isAwayExpanded ? "checked" : ""} ${hasActiveSilenceRule ? "disabled" : ""}/>
               <strong>Abwesenheits-Stummschaltung für Sprachassistent</strong>
             </label>
-            <span class="sub">${ttsOnlyHome ? "Funktion aktiv" : "Funktion aus"}</span>
+            <span class="sub away-badge ${awayHasMuted ? "away-badge-muted" : ""}">${awayStatusText}</span>
           </div>
           ${blockCDetails}
         </div>
@@ -1612,16 +1693,38 @@ class SecureAlarmPanel extends HTMLElement {
         .ov-meta { display:flex; flex-direction:column; min-width:0; line-height:1.25; }
         .ov-eid { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:10.5px; opacity:.62; word-break:break-all; }
         .away-master-toggle { display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; }
+        .away-head { border-radius:8px; padding:6px 10px; box-sizing:border-box; border:1px solid transparent; transition:background .15s ease, border-color .15s ease; }
+        .away-head-muted { background:#fffbeb; border-color:#f59e0b; border-left:4px solid #f59e0b; color:#78350f; }
+        .away-badge { font-weight:600; }
+        .away-badge-muted { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 9px; border-radius:99px; opacity:1; }
         .away-details { margin-top:6px; padding-top:10px; border-top:1px solid rgba(128,128,128,.16); }
         .away5-wrap { overflow-x:auto; padding-bottom:2px; }
         .away5-grid { display:grid; grid-template-columns: repeat(5, minmax(195px, 1fr)); gap:8px; align-items:stretch; }
-        .away5-col { display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:10px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.04); min-width:0; transition: background .15s ease, border-color .15s ease; }
+        .away5-col { display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:10px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.04); min-width:0; transition: background .15s ease, border-color .15s ease, opacity .15s ease; }
         .away5-col.rule-active { background:#f0fdf4; border-color:#86efac; color:#0f172a; }
         .away5-col.rule-active .away5-sub { color:#166534; font-weight:600; opacity:1; }
         .away5-col.rule-muted { background:#fef2f2; border-color:#fca5a5; color:#0f172a; }
         .away5-col.rule-muted .away5-sub { color:#991b1b; font-weight:600; opacity:1; }
-        .away5-col.rule-active .away5-head, .away5-col.rule-muted .away5-head { border-bottom-color: rgba(15,23,42,.12); }
+        .away5-col.rule-disabled { background:#f1f5f9; border-color:#cbd5e1; color:#475569; opacity:.62; pointer-events:none; }
+        .away5-col.rule-active .away5-head, .away5-col.rule-muted .away5-head, .away5-col.rule-disabled .away5-head { border-bottom-color: rgba(15,23,42,.12); }
         .away5-head { display:flex; align-items:flex-start; gap:7px; cursor:pointer; padding-bottom:8px; border-bottom:1px solid rgba(128,128,128,.16); font-size:13px; line-height:1.25; }
+        .away5-head-static { flex-direction:column; cursor:default; gap:5px; }
+        .away5-badge { display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:99px; line-height:1.25; }
+        .away5-badge-warn { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
+        .away5-badge-muted { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+        .away5-badge-disabled { background:#e2e8f0; color:#475569; border:1px solid #cbd5e1; }
+        .away5-cond-note { font-size:10.5px; opacity:.82; line-height:1.25; }
+        .away5-cond-active { color:#991b1b; font-weight:600; opacity:1; }
+        .tts-sec-title { font-size:12.5px; font-weight:700; margin:2px 0 7px 0; }
+        .always5-grid { display:grid; grid-template-columns: repeat(5, minmax(175px, 1fr)); gap:8px; align-items:stretch; }
+        .always-card { display:flex; flex-direction:column; gap:5px; padding:9px 10px; border-radius:10px; border:1px solid transparent; cursor:pointer; box-sizing:border-box; transition:background .15s ease, border-color .15s ease; }
+        .always-on { background:#f0fdf4; border-color:#86efac; color:#14532d; }
+        .always-muted { background:#fffbeb; border-color:#f59e0b; color:#78350f; }
+        .always-top { display:flex; align-items:center; gap:7px; font-size:13px; }
+        .always-badge { display:inline-block; align-self:flex-start; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; }
+        .always-on .always-badge { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+        .always-muted .always-badge { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
+        .always-sub { font-size:10.5px; opacity:.82; line-height:1.25; }
         .away5-sub { font-size:11px; opacity:.75; font-weight:400; }
         .away5-sec { display:flex; flex-direction:column; gap:4px; }
         .away5-lbl { font-size:11.5px; font-weight:600; opacity:.9; }
@@ -1828,8 +1931,27 @@ class SecureAlarmPanel extends HTMLElement {
     });
     const chkHome = this.shadowRoot.getElementById("chk-tts-only-home");
     if (chkHome) {
-      chkHome.onchange = () => this._setTtsAwaySettings({ tts_only_when_home: chkHome.checked });
+      chkHome.onchange = () => {
+        if (chkHome.dataset.lockOpen === "1") {
+          chkHome.checked = true;
+          return;
+        }
+        this._setTtsAwaySettings({ tts_only_when_home: chkHome.checked });
+      };
     }
+    this.shadowRoot.querySelectorAll("input[data-rule-always-muted]").forEach((c) => {
+      c.onchange = () => {
+        const hz = c.dataset.ruleHz;
+        const checked = c.checked;
+        if (checked && !d.settings.tts_only_when_home) {
+          this._setTtsAwaySettings({ tts_only_when_home: true }).then(() =>
+            this._setTtsAwayRule(hz, { always_muted: true })
+          );
+        } else {
+          this._setTtsAwayRule(hz, { always_muted: checked });
+        }
+      };
+    });
     this.shadowRoot.querySelectorAll("input[data-rule-enabled]").forEach((c) => {
       c.onchange = () => this._setTtsAwayRule(c.dataset.ruleHz, { enabled: c.checked });
     });

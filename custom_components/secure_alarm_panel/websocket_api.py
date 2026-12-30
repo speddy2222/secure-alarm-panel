@@ -291,6 +291,7 @@ async def ws_set_notification_hazard_enabled(hass: HomeAssistant, connection, ms
         vol.Required("type"): f"{DOMAIN}/set_tts_away_rule",
         vol.Required("hazard"): str,
         vol.Optional("enabled"): bool,
+        vol.Optional("always_muted"): bool,
         vol.Optional("vacation_entity"): vol.Any(None, str),
         vol.Optional("person_entities"): [str],
         vol.Optional("lock_entity"): vol.Any(None, str),
@@ -303,7 +304,7 @@ async def ws_set_tts_away_rule(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_loaded", "Secure Alarm Panel not loaded")
         return
     kwargs = {}
-    for k in ("enabled", "vacation_entity", "person_entities", "lock_entity"):
+    for k in ("enabled", "always_muted", "vacation_entity", "person_entities", "lock_entity"):
         if k in msg:
             kwargs[k] = msg[k]
     ok = await engine.async_set_tts_away_rule(msg["hazard"], **kwargs)
