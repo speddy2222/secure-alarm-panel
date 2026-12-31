@@ -56,13 +56,12 @@ Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein uni
 2. Home Assistant neu starten.
 3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** *Secure Alarm Panel* hinzufügen.
 
-## Hinweise zum Release `v0.6.0`
+## Hinweise & Voraussetzungen
 
-- Erste für GitHub & HACS vorbereitete Release-Version (`v0.6.0`).
 - **Voraussetzungen:** Home Assistant `2024.1.0` oder neuer (getestet unter `2026.12`).
 - **Entitäten:** `sensor.secure_alarm_panel_status`, `sensor.secure_alarm_panel_snapshot_status`, `sensor.secure_alarm_panel_heartbeat`, `button.secure_alarm_panel_entwarnung_reset`.
 - **Services:** `secure_alarm_panel.reset`, `secure_alarm_panel.rediscover`.
-
+- **Versionen & Änderungen:** Siehe [GitHub Releases](https://github.com/speddy2222/secure-alarm-panel/releases).
 ## Lizenz
 
 Veröffentlicht unter der [MIT License](LICENSE).
