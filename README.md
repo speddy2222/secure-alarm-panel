@@ -1,4 +1,4 @@
-# Secure Alarm Panel (v0.6.1)
+# Secure Alarm Panel (v0.6.2)
 
 Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein universelles Gefahrenmelder-System (**Rauch, Hitze, CO, Gas und Wasser**).
 
