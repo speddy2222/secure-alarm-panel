@@ -1816,12 +1816,12 @@ class SecureAlarmPanel extends HTMLElement {
           }
           <span class="toolbar-title">Secure Alarm Panel</span>
         </div>
-        <span class="toolbar-ver">v${d.version || "0.6.0"}</span>
+        <span class="toolbar-ver">v${d.version || "0.6.2"}</span>
       </header>
       <div class="wrap">
         <div class="banner">
           <div class="banner-info">
-            <div class="banner-title" title="Snapshot: ${snap.active ? `GESICHERT (${snap.count} Entitäten)` : "leer"}"><span>${isAlarm ? "🚨 ALARM AKTIV" : "🛡️ Secure Alarm Panel"}</span><span class="sub">v${d.version || "0.6.0"}</span></div>
+            <div class="banner-title" title="Snapshot: ${snap.active ? `GESICHERT (${snap.count} Entitäten)` : "leer"}"><span>${isAlarm ? "🚨 ALARM AKTIV" : "🛡️ Secure Alarm Panel"}</span><span class="sub">v${d.version || "0.6.2"}</span></div>
             ${
               isAlarm
                 ? `<div style="font-size:13px;margin-top:4px">Aktive Melder: ${d.active_alarms.map((x) => `${x.name} (${x.hazard_label})`).join(" · ")}</div>`

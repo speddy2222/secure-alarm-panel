@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "secure_alarm_panel"
-VERSION = "0.6.0"
+VERSION = "0.6.2"
 PLATFORMS = ["sensor", "button"]
 
 PANEL_URL = f"/secure_alarm_panel_static/secure-alarm-panel.js?v={VERSION}"
