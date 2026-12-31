@@ -2,6 +2,8 @@
 
 Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein universelles Gefahrenmelder-System (**Rauch, Hitze, CO, Gas und Wasser**).
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=speddy2222&repository=secure-alarm-panel&category=integration)
+
 > **Wichtiger Haftungsausschluss:** Secure Alarm Panel ist ein privates Smart-Home-Projekt zur Unterstützung und Automatisierung und **kein Ersatz für zertifizierte Brand-, Gas-, CO- oder Einbruchmeldeanlagen** sowie keine sicherheitskritische Schutzeinrichtung. Die Nutzung erfolgt auf eigene Verantwortung.
 
 ## Funktionen im Überblick
@@ -47,7 +49,6 @@ Lokale Home-Assistant-Custom-Integration mit eigenem Frontend-Panel für ein uni
 3. Wähle als Kategorie **Integration**.
 4. Installiere **Secure Alarm Panel** und starte Home Assistant neu.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=speddy2222&repository=secure-alarm-panel&category=integration)
 
 ### Manuell
 
