@@ -342,6 +342,9 @@ class SecureAlarmPanelEngine:
                     self.profiles[hazard]["cover_hint_level"] = DEFAULT_PROFILES[hazard]["cover_hint_level"]
                     self.profiles[hazard]["fan_hint"] = DEFAULT_PROFILES[hazard]["fan_hint"]
                     self.profiles[hazard]["fan_hint_level"] = DEFAULT_PROFILES[hazard]["fan_hint_level"]
+                    if "media_hint" in DEFAULT_PROFILES[hazard]:
+                        self.profiles[hazard]["media_hint"] = DEFAULT_PROFILES[hazard]["media_hint"]
+                        self.profiles[hazard]["media_hint_level"] = DEFAULT_PROFILES[hazard]["media_hint_level"]
 
         await self.async_rediscover()
         self._unsub_state = self.hass.bus.async_listen(

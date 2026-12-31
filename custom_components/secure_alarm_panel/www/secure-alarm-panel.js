@@ -470,28 +470,7 @@ class SecureAlarmPanel extends HTMLElement {
       awayStatusText = "Aktiv (keine stumm)";
     }
 
-    const alwaysMuteCardsHtml = hazards
-      .map((hz) => {
-        const rule = rules[hz] || {};
-        const isAlways = Boolean(rule.always_muted);
-        const cardCls = isAlways ? "always-card always-muted" : "always-card always-on";
-        const badgeText = isAlways ? "Immer stumm" : "Ansage aktiv";
-        const subText = isAlways
-          ? "Keine Sprachansage, nur Push/E-Mail"
-          : "Lautsprecher aktiv bei Alarm";
-        return `
-          <label class="${cardCls}">
-            <div class="always-top">
-              <input type="checkbox" data-rule-hz="${hz}" data-rule-always-muted="1" ${isAlways ? "checked" : ""}/>
-              <strong>${labels[hz]}</strong>
-            </div>
-            <span class="always-badge">${badgeText}</span>
-            <span class="always-sub">${subText}</span>
-          </label>`;
-      })
-      .join("");
-
-    const hazardColsHtml = hazards
+    const hazardGroupsHtml = hazards
       .map((hz) => {
         const rule = rules[hz] || {
           enabled: false,
@@ -501,6 +480,12 @@ class SecureAlarmPanel extends HTMLElement {
           lock_entity: null,
         };
         const isAlways = Boolean(rule.always_muted);
+        const cardCls = isAlways ? "always-card always-muted" : "always-card always-on";
+        const badgeText = isAlways ? "Immer stumm" : "Ansage aktiv";
+        const subText = isAlways
+          ? "Keine Sprachansage, nur Push/E-Mail"
+          : "Lautsprecher aktiv bei Alarm";
+
         const vacEnt = rule.vacation_entity || "";
         const lockEnt = rule.lock_entity || "";
         const personSel = new Set(rule.person_entities || []);
@@ -510,68 +495,81 @@ class SecureAlarmPanel extends HTMLElement {
         if (lockEnt) condNames.push("Schloss");
         const hasCond = condNames.length > 0;
         const disAttr = isAlways ? "disabled" : "";
+        let groupCls = "tts-hz-group tts-hz-group-on";
         let colCls = "away5-col rule-active";
         let badgeHtml = `<span class="away5-badge away5-badge-warn">Keine Bedingung gewählt (immer Ansage)</span>`;
         let headNoteHtml = "";
         if (isAlways) {
+          groupCls = "tts-hz-group tts-hz-group-muted";
           colCls = "away5-col rule-disabled";
           badgeHtml = `<span class="away5-badge away5-badge-disabled">Inaktiv (dauerhaft stumm)</span>`;
           headNoteHtml = `<div class="away5-cond-note">Oben dauerhaft stummgeschaltet.</div>`;
         } else if (hasCond) {
+          groupCls = "tts-hz-group tts-hz-group-away";
           colCls = "away5-col rule-muted";
           badgeHtml = `<span class="away5-badge away5-badge-muted">Bei Abwesenheit stumm</span>`;
           headNoteHtml = `<div class="away5-cond-note away5-cond-active">ODER: ${this._escHtml(condNames.join(" · "))}</div>`;
         }
         return `
-          <div class="${colCls}">
-            <div class="away5-head away5-head-static">
-              <strong>${labels[hz]}</strong>
-              ${badgeHtml}
-              ${headNoteHtml}
-            </div>
-
-            <div class="away5-sec">
-              <div class="away5-lbl">Urlaubsmodus <span class="badge-rec">empfohlen</span></div>
-              <select class="away5-sel" data-rule-hz="${hz}" data-rule-vac="1" ${disAttr}>
-                <option value="" ${!vacEnt ? "selected" : ""}>— Keiner —</option>
-                ${vacationList
-                  .map(
-                    (v) =>
-                      `<option value="${this._escHtml(v.entity_id)}" ${vacEnt === v.entity_id ? "selected" : ""}>${this._escHtml(v.name)} (${v.state})</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-
-            <div class="away5-sec">
-              <div class="away5-lbl">Ortung (<code>person.*</code>)</div>
-              <div class="away5-persons">
-                ${
-                  personList.length
-                    ? personList
-                        .map(
-                          (p) =>
-                            `<label class="away5-pchk"><input type="checkbox" data-rule-hz="${hz}" data-rule-person="${this._escHtml(p.entity_id)}" ${personSel.has(p.entity_id) ? "checked" : ""} ${disAttr}/> <span>${this._escHtml(p.name)} (${p.state})</span></label>`
-                        )
-                        .join("")
-                    : `<span class="muted">Keine person.*</span>`
-                }
+          <div class="${groupCls}">
+            <label class="${cardCls}">
+              <div class="always-top">
+                <input type="checkbox" data-rule-hz="${hz}" data-rule-always-muted="1" ${isAlways ? "checked" : ""}/>
+                <strong class="tts-hz-title">${labels[hz]}</strong>
               </div>
-              <div class="away5-note">Gäste/Kinder ohne Handy oder ungenaue Ortung werden nicht erkannt.</div>
-            </div>
+              <span class="always-badge">${badgeText}</span>
+              <span class="always-sub">${subText}</span>
+            </label>
+            <div class="${colCls}">
+              <div class="away5-head away5-head-static">
+                <strong class="away5-subtitle">Bei Abwesenheit</strong>
+                ${badgeHtml}
+                ${headNoteHtml}
+              </div>
 
-            <div class="away5-sec">
-              <div class="away5-lbl">Schloss (<code>lock.*</code>)</div>
-              <select class="away5-sel" data-rule-hz="${hz}" data-rule-lock="1" ${disAttr}>
-                <option value="" ${!lockEnt ? "selected" : ""}>— Kein Schloss —</option>
-                ${lockList
-                  .map(
-                    (l) =>
-                      `<option value="${this._escHtml(l.entity_id)}" ${lockEnt === l.entity_id ? "selected" : ""}>${this._escHtml(l.name)} (${l.state})</option>`
-                  )
-                  .join("")}
-              </select>
-              <div class="away5-note">Abgeschlossenes Schloss ≠ niemand zu Hause.</div>
+              <div class="away5-sec">
+                <div class="away5-lbl">Urlaubsmodus <span class="badge-rec">empfohlen</span></div>
+                <select class="away5-sel" data-rule-hz="${hz}" data-rule-vac="1" ${disAttr}>
+                  <option value="" ${!vacEnt ? "selected" : ""}>— Keiner —</option>
+                  ${vacationList
+                    .map(
+                      (v) =>
+                        `<option value="${this._escHtml(v.entity_id)}" ${vacEnt === v.entity_id ? "selected" : ""}>${this._escHtml(v.name)} (${v.state})</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>
+
+              <div class="away5-sec">
+                <div class="away5-lbl">Ortung (<code>person.*</code>)</div>
+                <div class="away5-persons">
+                  ${
+                    personList.length
+                      ? personList
+                          .map(
+                            (p) =>
+                              `<label class="away5-pchk"><input type="checkbox" data-rule-hz="${hz}" data-rule-person="${this._escHtml(p.entity_id)}" ${personSel.has(p.entity_id) ? "checked" : ""} ${disAttr}/> <span>${this._escHtml(p.name)} (${p.state})</span></label>`
+                          )
+                          .join("")
+                      : `<span class="muted">Keine person.*</span>`
+                  }
+                </div>
+                <div class="away5-note">Gäste/Kinder ohne Handy oder ungenaue Ortung werden nicht erkannt.</div>
+              </div>
+
+              <div class="away5-sec">
+                <div class="away5-lbl">Schloss (<code>lock.*</code>)</div>
+                <select class="away5-sel" data-rule-hz="${hz}" data-rule-lock="1" ${disAttr}>
+                  <option value="" ${!lockEnt ? "selected" : ""}>— Kein Schloss —</option>
+                  ${lockList
+                    .map(
+                      (l) =>
+                        `<option value="${this._escHtml(l.entity_id)}" ${lockEnt === l.entity_id ? "selected" : ""}>${this._escHtml(l.name)} (${l.state})</option>`
+                    )
+                    .join("")}
+                </select>
+                <div class="away5-note">Abgeschlossenes Schloss ≠ niemand zu Hause.</div>
+              </div>
             </div>
           </div>`;
       })
@@ -585,13 +583,9 @@ class SecureAlarmPanel extends HTMLElement {
       ? `
         <div class="away-details">
           ${collapseLockNote}
-          <div class="tts-sec-title">1. Sprachansage dauerhaft deaktivieren (z. B. nur Push / E-Mail)</div>
-          <div class="away5-wrap" style="margin-bottom:12px">
-            <div class="always5-grid">${alwaysMuteCardsHtml}</div>
-          </div>
-          <div class="tts-sec-title">2. Bei Abwesenheit stummschalten (mind. 1 Bedingung wählen, ODER-Logik)</div>
-          <div class="away5-wrap">
-            <div class="away5-grid">${hazardColsHtml}</div>
+          <div class="tts-sec-title">1. Sprachansage dauerhaft deaktivieren (z. B. nur Push / E-Mail) · 2. Bei Abwesenheit stummschalten (mind. 1 Bedingung wählen, ODER-Logik)</div>
+          <div class="tts-combo-wrap">
+            <div class="tts-combo-grid">${hazardGroupsHtml}</div>
           </div>
           <div class="crit-footer">Push-Benachrichtigungen und E-Mail werden unabhängig von der Sprachansage weiterhin gesendet.</div>
         </div>`
@@ -1420,6 +1414,12 @@ class SecureAlarmPanel extends HTMLElement {
             : p.fan_hint_level === "recommendation"
             ? "hint-rec"
             : "hint-info";
+        const mediaHintCls =
+          p.media_hint_level === "warning"
+            ? "hint-warn"
+            : p.media_hint_level === "recommendation"
+            ? "hint-rec"
+            : "hint-info";
         const fv = p.fan_vent || "none";
         const cv = p.climate === true ? "off" : p.climate === false ? "none" : (p.climate || "none");
         const lv = p.lock_unlock === true ? "unlock" : p.lock_unlock === false ? "none" : (p.lock_unlock || "none");
@@ -1438,7 +1438,7 @@ class SecureAlarmPanel extends HTMLElement {
                 <select data-hz="${hz}" data-key="cover_window">
                   <option value="none" ${(p.cover_window || "none") === "none" ? "selected" : ""}>Nichts tun</option>
                   <option value="open" ${p.cover_window === "open" ? "selected" : ""}>Öffnen</option>
-                  <option value="close" ${p.cover_window === "close" ? "selected" : ""}>Schließen</option>
+                  <option value="close" ${p.cover_window === "close" ? "selected" : ""}>${hz === "smoke" || hz === "heat" ? "Schließen (Kamineffekt verhindern)" : "Schließen"}</option>
                 </select>
               </label>
               <label class="prof-sel">Garagentor:
@@ -1477,6 +1477,7 @@ class SecureAlarmPanel extends HTMLElement {
             </div>
             <div class="hint ${hintCls}"><strong>Öffnungen:</strong> ${p.cover_hint || ""}</div>
             ${p.fan_hint ? `<div class="hint ${fanHintCls}" style="margin-top:6px"><strong>Lüfter:</strong> ${p.fan_hint}</div>` : ""}
+            ${p.media_hint ? `<div class="hint ${mediaHintCls}" style="margin-top:6px"><strong>Medien:</strong> ${p.media_hint}</div>` : ""}
           </div>`;
       })
       .join("");
@@ -1699,39 +1700,59 @@ class SecureAlarmPanel extends HTMLElement {
         .away-badge-muted { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 9px; border-radius:99px; opacity:1; }
         .away-details { margin-top:6px; padding-top:10px; border-top:1px solid rgba(128,128,128,.16); }
         .away5-wrap { overflow-x:auto; padding-bottom:2px; }
+        .tts-combo-wrap { width:100%; max-width:100%; box-sizing:border-box; overflow-x:auto; padding-bottom:2px; }
+        .tts-combo-grid { display:grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap:10px; align-items:stretch; width:100%; box-sizing:border-box; }
+        .tts-hz-group { display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:12px; border:1px solid rgba(128,128,128,.28); border-top:4px solid rgba(128,128,128,.35); background:rgba(128,128,128,.04); box-sizing:border-box; min-width:0; max-width:100%; margin:0; position:static; }
+        .tts-hz-group-on { border-top-color:#16a34a; }
+        .tts-hz-group-muted { border-top-color:#f59e0b; }
+        .tts-hz-group-away { border-top-color:#dc2626; }
+        .tts-hz-group > * { min-width:0; max-width:100%; box-sizing:border-box; margin:0; position:static; }
+        .tts-hz-group .always-card { flex:0 0 auto; width:100%; height:auto; }
+        .tts-hz-group .away5-col { flex:1 0 auto; width:100%; height:auto; }
+        .tts-hz-title { font-size:1.25rem; font-weight:700; line-height:1.2; overflow-wrap:anywhere; word-break:break-word; }
+        .away5-subtitle { font-size:0.92rem; font-weight:600; opacity:.88; line-height:1.25; overflow-wrap:anywhere; }
+        @media (max-width: 768px) {
+          .tts-combo-wrap { overflow-x:visible; }
+          .tts-combo-grid { grid-template-columns: 1fr; gap:22px; }
+          .tts-hz-group { padding:12px; gap:12px; width:100%; }
+          .tts-hz-group .away5-col { flex:0 0 auto; }
+        }
         .away5-grid { display:grid; grid-template-columns: repeat(5, minmax(195px, 1fr)); gap:8px; align-items:stretch; }
-        .away5-col { display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:10px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.04); min-width:0; transition: background .15s ease, border-color .15s ease, opacity .15s ease; }
+        .away5-col { display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:10px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.04); min-width:0; max-width:100%; box-sizing:border-box; position:static; transition: background .15s ease, border-color .15s ease, opacity .15s ease; }
         .away5-col.rule-active { background:#f0fdf4; border-color:#86efac; color:#0f172a; }
         .away5-col.rule-active .away5-sub { color:#166534; font-weight:600; opacity:1; }
         .away5-col.rule-muted { background:#fef2f2; border-color:#fca5a5; color:#0f172a; }
         .away5-col.rule-muted .away5-sub { color:#991b1b; font-weight:600; opacity:1; }
         .away5-col.rule-disabled { background:#f1f5f9; border-color:#cbd5e1; color:#475569; opacity:.62; pointer-events:none; }
         .away5-col.rule-active .away5-head, .away5-col.rule-muted .away5-head, .away5-col.rule-disabled .away5-head { border-bottom-color: rgba(15,23,42,.12); }
-        .away5-head { display:flex; align-items:flex-start; gap:7px; cursor:pointer; padding-bottom:8px; border-bottom:1px solid rgba(128,128,128,.16); font-size:13px; line-height:1.25; }
-        .away5-head-static { flex-direction:column; cursor:default; gap:5px; }
-        .away5-badge { display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:99px; line-height:1.25; }
+        .away5-head { display:flex; align-items:flex-start; gap:7px; cursor:pointer; padding-bottom:8px; border-bottom:1px solid rgba(128,128,128,.16); font-size:13px; line-height:1.25; min-width:0; max-width:100%; box-sizing:border-box; position:static; }
+        .away5-head-static { flex-direction:column; cursor:default; gap:6px; }
+        .away5-badge { display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; line-height:1.3; max-width:100%; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; word-break:break-word; }
         .away5-badge-warn { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
         .away5-badge-muted { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
         .away5-badge-disabled { background:#e2e8f0; color:#475569; border:1px solid #cbd5e1; }
-        .away5-cond-note { font-size:10.5px; opacity:.82; line-height:1.25; }
+        .away5-cond-note { font-size:10.5px; opacity:.82; line-height:1.3; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
         .away5-cond-active { color:#991b1b; font-weight:600; opacity:1; }
-        .tts-sec-title { font-size:12.5px; font-weight:700; margin:2px 0 7px 0; }
+        .tts-sec-title { font-size:12.5px; font-weight:700; margin:2px 0 8px 0; line-height:1.35; overflow-wrap:anywhere; }
         .always5-grid { display:grid; grid-template-columns: repeat(5, minmax(175px, 1fr)); gap:8px; align-items:stretch; }
-        .always-card { display:flex; flex-direction:column; gap:5px; padding:9px 10px; border-radius:10px; border:1px solid transparent; cursor:pointer; box-sizing:border-box; transition:background .15s ease, border-color .15s ease; }
+        .always-card { display:flex; flex-direction:column; gap:6px; padding:10px 11px; border-radius:10px; border:1px solid transparent; cursor:pointer; box-sizing:border-box; min-width:0; max-width:100%; margin:0; position:static; transition:background .15s ease, border-color .15s ease; }
         .always-on { background:#f0fdf4; border-color:#86efac; color:#14532d; }
         .always-muted { background:#fffbeb; border-color:#f59e0b; color:#78350f; }
-        .always-top { display:flex; align-items:center; gap:7px; font-size:13px; }
-        .always-badge { display:inline-block; align-self:flex-start; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; }
+        .always-top { display:flex; align-items:center; gap:8px; font-size:13px; min-width:0; max-width:100%; }
+        .always-top input[type="checkbox"] { flex:0 0 auto; width:17px; height:17px; margin:0; }
+        .always-badge { display:inline-block; align-self:flex-start; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; line-height:1.3; max-width:100%; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; }
         .always-on .always-badge { background:#dcfce7; color:#166534; border:1px solid #86efac; }
         .always-muted .always-badge { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
-        .always-sub { font-size:10.5px; opacity:.82; line-height:1.25; }
-        .away5-sub { font-size:11px; opacity:.75; font-weight:400; }
-        .away5-sec { display:flex; flex-direction:column; gap:4px; }
-        .away5-lbl { font-size:11.5px; font-weight:600; opacity:.9; }
-        .away5-sel { width:100%; box-sizing:border-box; }
-        .away5-persons { display:grid; gap:3px; font-size:11.5px; }
-        .away5-pchk { display:flex; align-items:center; gap:5px; cursor:pointer; }
-        .away5-note { font-size:10.5px; opacity:.62; line-height:1.3; }
+        .always-sub { font-size:10.5px; opacity:.82; line-height:1.3; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+        .away5-sub { font-size:11px; opacity:.75; font-weight:400; overflow-wrap:anywhere; }
+        .away5-sec { display:flex; flex-direction:column; gap:4px; min-width:0; max-width:100%; box-sizing:border-box; }
+        .away5-lbl { font-size:11.5px; font-weight:600; opacity:.9; line-height:1.3; overflow-wrap:anywhere; }
+        .away5-sel { width:100%; max-width:100%; min-width:0; box-sizing:border-box; }
+        .away5-persons { display:grid; gap:4px; font-size:11.5px; min-width:0; max-width:100%; }
+        .away5-pchk { display:flex; align-items:flex-start; gap:6px; cursor:pointer; min-width:0; max-width:100%; line-height:1.3; }
+        .away5-pchk input[type="checkbox"] { flex:0 0 auto; margin:2px 0 0 0; }
+        .away5-pchk span { min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+        .away5-note { font-size:10.5px; opacity:.62; line-height:1.35; min-width:0; max-width:100%; overflow-wrap:anywhere; word-break:break-word; }
         .crit-note { font-size:11.5px; opacity:.65; margin-top:4px; line-height:1.35; }
         .crit-footer { font-size:11.5px; opacity:.62; margin-top:10px; padding-top:8px; border-top:1px solid rgba(128,128,128,.12); }
         .badge-rec { font-size:9px; font-weight:700; padding:1px 5px; border-radius:99px; background:#4caf50; color:#fff; margin-left:3px; vertical-align:middle; }
