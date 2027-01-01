@@ -880,7 +880,7 @@ class SecureAlarmPanel extends HTMLElement {
         <div class="card bl-card bl-card-${stateCls}">
           <div class="bl-head bl-head-${stateCls}">
             <span class="bl-head-left">
-              <strong class="bl-title">Ausschlussliste: Nie einschalten</strong>
+              <strong class="bl-title">Ausschlussliste Leuchten: Nie einschalten</strong>
               <span class="bl-badge bl-badge-${stateCls}">${excludedCount} aktiv</span>
             </span>
             <span class="bl-head-right">
@@ -933,7 +933,7 @@ class SecureAlarmPanel extends HTMLElement {
       <div class="card bl-card bl-card-${stateCls}">
         <div class="bl-head bl-head-${stateCls}">
           <span class="bl-head-left">
-            <strong class="bl-title">Ausschlussliste: Nie einschalten</strong>
+            <strong class="bl-title">Ausschlussliste Leuchten: Nie einschalten</strong>
             <span class="bl-badge bl-badge-${stateCls}">${excludedCount} aktiv</span>
           </span>
           <span class="bl-head-right">
@@ -963,7 +963,7 @@ class SecureAlarmPanel extends HTMLElement {
         <div class="card bl-card bl-card-${stateCls}">
           <div class="bl-head bl-head-${stateCls}">
             <span class="bl-head-left">
-              <strong class="bl-title">Ausschlussliste: Nie abschalten</strong>
+              <strong class="bl-title">Ausschlussliste Schalter: Nie abschalten</strong>
               <span class="bl-badge bl-badge-${stateCls}">${excludedCount} aktiv</span>
             </span>
             <span class="bl-head-right">
@@ -1016,7 +1016,7 @@ class SecureAlarmPanel extends HTMLElement {
       <div class="card bl-card bl-card-${stateCls}">
         <div class="bl-head bl-head-${stateCls}">
           <span class="bl-head-left">
-            <strong class="bl-title">Ausschlussliste: Nie abschalten</strong>
+            <strong class="bl-title">Ausschlussliste Schalter: Nie abschalten</strong>
             <span class="bl-badge bl-badge-${stateCls}">${excludedCount} aktiv</span>
           </span>
           <span class="bl-head-right">
@@ -1552,17 +1552,17 @@ class SecureAlarmPanel extends HTMLElement {
           box-sizing:border-box;
           border-radius:12px;
           border:1.5px solid #2e7d32;
-          background:#f8fafc;
+          background:#2c2c2c; color:#f1f1f1;
           color:#111827;
           font-size:13px;
           font-weight:600;
           line-height:1.2;
           transition: background .15s ease, border-color .15s ease, opacity .15s ease;
         }
-        button.hdr-tile:hover:not(:disabled) { background:#f0fdf4; border-color:#16a34a; }
-        button.hdr-tile-loading { background:#e5e7eb; border-color:#9ca3af; color:#4b5563; cursor:wait; }
-        button.hdr-tile-done { background:#f0fdf4; border-color:#16a34a; color:#166534; }
-        button.hdr-tile-alarm { background:#fff; border-color:#ff5252; color:#b71c1c; }
+        button.hdr-tile:hover:not(:disabled) { background:#343a35; border-color:#16a34a; }
+        button.hdr-tile-loading { background:#242629; border-color:#9ca3af; color:#4b5563; cursor:wait; }
+        button.hdr-tile-done { background:#1f3324; border-color:#16a34a; color:#166534; }
+        button.hdr-tile-alarm { background:#3a1d20; border-color:#ff5252; color:#b71c1c; }
         .tile-line { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
         .tile-sub { font-size:10.5px; font-weight:500; opacity:.78; white-space:nowrap; }
         .ad-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; display:inline-block; flex:0 0 auto; }
@@ -1816,12 +1816,12 @@ class SecureAlarmPanel extends HTMLElement {
           }
           <span class="toolbar-title">Secure Alarm Panel</span>
         </div>
-        <span class="toolbar-ver">v${d.version || "0.6.2"}</span>
+        <span class="toolbar-ver">v${d.version || "0.6.3"}</span>
       </header>
       <div class="wrap">
         <div class="banner">
           <div class="banner-info">
-            <div class="banner-title" title="Snapshot: ${snap.active ? `GESICHERT (${snap.count} Entitäten)` : "leer"}"><span>${isAlarm ? "🚨 ALARM AKTIV" : "🛡️ Secure Alarm Panel"}</span><span class="sub">v${d.version || "0.6.2"}</span></div>
+            <div class="banner-title" title="Snapshot: ${snap.active ? `GESICHERT (${snap.count} Entitäten)` : "leer"}"><span>${isAlarm ? "🚨 ALARM AKTIV" : "🛡️ Secure Alarm Panel"}</span><span class="sub">v${d.version || "0.6.3"}</span></div>
             ${
               isAlarm
                 ? `<div style="font-size:13px;margin-top:4px">Aktive Melder: ${d.active_alarms.map((x) => `${x.name} (${x.hazard_label})`).join(" · ")}</div>`
